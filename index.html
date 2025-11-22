@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>TongueTwister — Play (Typing / Memory / Puzzle)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+  /* ====== Theme & Layout ====== */
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
+
+  :root{
+    --bg1: #FFEDF0;
+    --bg2: #E8F7FF;
+    --accent1:#FF77C4;
+    --accent2:#6A0DAD;
+    --muted:#6b6b7a;
+    --glass: rgba(255,255,255,0.7);
+    --card: rgba(255,255,255,0.85);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:"Poppins",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(135deg,var(--bg1),var(--bg2));color:#222}
+
+  .container{
+    max-width:1100px;margin:28px auto;padding:22px;border-radius:20px;background:linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.6));box-shadow:0 12px 40px rgba(20,20,40,0.08);
+    display:grid;grid-template-columns: 1fr 380px;gap:20px;align-items:start;
+  }
+
+  header{grid-column:1/-1;display:flex;gap:18px;align-items:center}
+  .logo{width:84px;height:84px;border-radius:18px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:grid;place-items:center;color:white;font-weight:800;font-size:22px;box-shadow:0 10px 30px rgba(106,13,173,0.12)}
+  h1{margin:0;font-size:28px;color:var(--accent2)}
+  p.lead{margin:0;color:var(--muted)}
+
+  /* Left (main) */
+  .main{
+    background:transparent;padding:6px 6px 18px 6px;border-radius:12px;
+  }
+
+  .mode-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .mode-btn{padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid rgba(106,13,173,0.08);cursor:pointer;font-weight:700;color:var(--accent2);transition:all .18s}
+  .mode-btn.active{box-shadow:0 8px 30px rgba(106,13,173,0.06);transform:translateY(-4px);background:linear-gradient(90deg, rgba(255,119,196,0.12), rgba(106,13,173,0.06))}
+
+  /* big twister card */
+  .card{
+    margin-top:18px;padding:22px;border-radius:16px;background:linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.92));box-shadow:0 10px 30px rgba(0,0,0,0.04);
+  }
+
+  .twister-display{
+    min-height:110px;display:grid;place-items:center;text-align:center;padding:10px;border-radius:12px;background:linear-gradient(180deg, rgba(250,240,255,0.9), rgba(255,255,255,0.9));
+    font-size:28px;font-weight:800;color:var(--accent2);line-height:1.2;
+  }
+
+  /* controls row */
+  .controls{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .btn{padding:12px 18px;border-radius:12px;border:0;cursor:pointer;font-weight:800}
+  .btn.primary{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:white;box-shadow:0 10px 30px rgba(106,13,173,0.12)}
+  .btn.ghost{background:transparent;border:1px solid rgba(106,13,173,0.08);color:var(--accent2)}
+
+  /* typing area */
+  .typing-area{margin-top:16px;display:none;flex-direction:column;gap:10px}
+  .typing-area textarea{width:100%;min-height:120px;border-radius:12px;padding:12px;font-size:18px;border:1px dashed rgba(106,13,173,0.08);resize:vertical}
+  .timer-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+
+  /* puzzle list */
+  .puzzle-grid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+  .chip{background:var(--card);padding:8px 12px;border-radius:999px;font-weight:700;color:var(--accent2);cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.03)}
+
+  /* right column */
+  .sidebar{padding:18px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.92),rgba(255,255,255,0.88)) ;box-shadow:0 8px 26px rgba(0,0,0,0.04)}
+  .stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.03);font-weight:700}
+  .leaderboard{margin-top:12px;max-height:260px;overflow:auto;padding-right:6px}
+  .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed rgba(0,0,0,0.04);font-weight:700}
+  .small{font-size:13px;color:var(--muted);font-weight:600}
+
+  /* confetti canvas */
+  #confetti { position:fixed; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:9999; display:none; }
+
+  /* footer */
+  footer{grid-column:1/-1;text-align:center;color:var(--muted);margin-top:10px;font-size:13px}
+  @media (max-width:980px){ .container{grid-template-columns:1fr;padding:14px} .sidebar{order:2} }
+</style>
+</head>
+<body>
+
+<div class="container" role="application" aria-label="Tongue Twister Game">
+  <header>
+    <div class="logo">TT</div>
+    <div>
+      <h1>TongueTwist — Play All Modes</h1>
+      <p class="lead">Typing • Memory • Puzzle • Classic</p>
+    </div>
+  </header>
+
+  <main class="main">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div class="mode-row" role="tablist" aria-label="Game modes">
+        <button class="mode-btn active" data-mode="classic" onclick="setMode('classic')">🎯 Classic</button>
+        <button class="mode-btn" data-mode="typing" onclick="setMode('typing')">⌨️ Typing</button>
+        <button class="mode-btn" data-mode="memory" onclick="setMode('memory')">🧠 Memory</button>
+        <button class="mode-btn" data-mode="puzzle" onclick="setMode('puzzle')">🧩 Puzzle</button>
+      </div>
+
+      <div style="text-align:right">
+        <select id="levelSelect" aria-label="Select difficulty" onchange="changeLevel()">
+          <option value="1">Level 1 🌱</option>
+          <option value="2">Level 2 ⚡</option>
+          <option value="3">Level 3 🔥</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="twister-display" id="twisterDisplay">Press <strong>Next</strong> to begin</div>
+
+      <div class="controls" id="navControls" style="display:flex">
+        <button class="btn ghost" onclick="prevTwister()">⬅ Previous</button>
+        <button class="btn primary" onclick="nextTwister()">Next ➡</button>
+        <button class="btn ghost" id="showHideBtn" onclick="toggleHint()">💡 Show/Hide Hint</button>
+      </div>
+
+      <!-- typing UI -->
+      <div class="typing-area" id="typingArea">
+        <div class="timer-row">
+          <div class="small">Time left: <span id="timer">0</span>s</div>
+          <div class="small">WPM: <span id="wpm">0</span></div>
+        </div>
+        <textarea id="typingInput" placeholder="Type the tongue twister exactly here..."></textarea>
+        <div style="display:flex;gap:8px;justify-content:center">
+          <button class="btn primary" onclick="startTypingChallenge()">Start Timer</button>
+          <button class="btn ghost" onclick="checkTyping()">Check Now</button>
+        </div>
+      </div>
+
+      <!-- memory UI -->
+      <div class="typing-area" id="memoryArea" style="display:none">
+        <div class="small">Memorize the sentence — it will hide after a moment</div>
+        <textarea id="memoryInput" placeholder="Type what you remember..."></textarea>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+          <button class="btn primary" onclick="startMemory()">Start Memory</button>
+          <button class="btn ghost" onclick="checkMemory()">Check</button>
+        </div>
+      </div>
+
+      <!-- puzzle UI -->
+      <div id="puzzleArea" style="display:none;margin-top:12px">
+        <div class="small">Tap words in order to form the sentence</div>
+        <div class="puzzle-grid" id="puzzleGrid"></div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+          <button class="btn primary" onclick="shufflePuzzle()">Shuffle</button>
+          <button class="btn ghost" onclick="checkPuzzle()">Check</button>
+        </div>
+      </div>
+
+      <div id="resultPanel" style="margin-top:14px;text-align:center"></div>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div style="display:flex;gap:12px;align-items:center">
+      <!-- decorative image path unchanged -->
+     
+      <div>
+        <div style="font-weight:800;color:var(--accent2)">Your Stats</div>
+        <div class="small">Streak & progress</div>
+      </div>
+    </div>
+
+    <div class="stat"><div>Streak</div><div id="streakVal">0</div></div>
+    <div class="stat"><div>Best Score</div><div id="bestVal">0%</div></div>
+    <div class="stat"><div>Played</div><div id="playedVal">0</div></div>
+
+    <div style="margin-top:12px;font-weight:800">Leaderboard</div>
+    <div class="leaderboard" id="leaderboard"></div>
+
+    <div style="margin-top:12px">
+      <button class="btn primary" onclick="clearLeaderboard()">Clear Leaderboard</button>
+    </div>
+  </aside>
+
+  <canvas id="confetti"></canvas>
+
+  <footer>Typing • Memory • Puzzle • Classic modes</footer>
+</div>
+
+<script>
+/* ========= Data & State ========= */
+const TWISTERS = {
+ 1: [
+   "She sells seashells by the seashore",
+   "Red lorry yellow lorry",
+   "I scream you scream we all scream for ice cream",
+   "Betty bought butter but the butter was bitter",
+   "Sam's shop stocks short spotted socks",
+   "A proper copper coffee pot",
+   "Four furious friends fought for the phone",
+   "We surely shall see the sun shine soon",
+   "Cute cats quickly cuddle",
+   "Purple paper people"
+ ],
+ 2: [
+   "Peter Piper picked a peck of pickled peppers",
+   "Six slippery snails slid slowly seaward",
+   "Freshly fried flying fish",
+   "Wild winds wildly whip",
+   "Fred fed Ted bread and Ted fed Fred bread",
+   "A big black bug bit a big black bear",
+   "One-one was a racehorse two-two was one too",
+   "Brisk brave brigadiers brandished broad bright blades",
+   "Lesser leather never weathered wetter weather better",
+   "Green glass globes glow greenly"
+ ],
+ 3: [
+   "How can a clam cram in a clean cream can?",
+   "Sixth sick sheikh's sixth sheep's sick",
+   "Pad kid poured curd pulled cold",
+   "If two witches watch two watches which witch would watch which watch",
+   "Black background brown background",
+   "The thirty-three thieves thought they thrilled the throne",
+   "Thin sticks thick bricks",
+   "A knapsack strap snapped",
+   "Willie's really weary",
+   "Truly rural really rural"
+ ]
+};
+
+let mode = 'classic';            // classic | typing | memory | puzzle
+let level = 1;
+let idx = 0;
+let played = 0, streak = 0, bestScore = 0;
+
+/* ====== Initialization ====== */
+document.addEventListener('DOMContentLoaded', ()=> {
+  loadStats();
+  renderLeaderboard();
+  setMode('classic'); // show first twister immediately and make nav visible
+});
+
+/* ====== Mode & Level handling ====== */
+function setMode(m){
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active', b.dataset.mode===m));
+  // show/hide UI sections
+  document.getElementById('navControls').style.display = (m==='classic' || m==='puzzle' || m==='memory') ? 'flex' : 'none';
+  document.getElementById('typingArea').style.display = (m==='typing') ? 'flex' : 'none';
+  document.getElementById('memoryArea').style.display = (m==='memory') ? 'flex' : 'none';
+  document.getElementById('puzzleArea').style.display = (m==='puzzle') ? 'block' : 'none';
+  document.getElementById('resultPanel').innerHTML = '';
+
+  // reset index and update display immediately to avoid confusion
+  idx = 0;
+  level = Number(document.getElementById('levelSelect').value);
+  showCurrent();
+}
+
+function changeLevel(){
+  level = Number(document.getElementById('levelSelect').value);
+  idx = 0;
+  showCurrent();
+}
+
+/* ====== Nav: previous / next ====== */
+function nextTwister(){
+  idx = (idx + 1) % TWISTERS[level].length;
+  showCurrent();
+}
+function prevTwister(){
+  idx = (idx - 1 + TWISTERS[level].length) % TWISTERS[level].length;
+  showCurrent();
+}
+function showCurrent(){
+  const s = TWISTERS[level][idx];
+  document.getElementById('twisterDisplay').innerText = s;
+  document.getElementById('resultPanel').innerHTML = '';
+  prepareModeUI();
+}
+
+/* ====== Prepare UI per mode ====== */
+function prepareModeUI(){
+  // clear inputs / selections for each mode
+  if(mode==='typing'){
+    document.getElementById('typingInput').value = '';
+    document.getElementById('typingArea').style.display = 'flex';
+  } else {
+    document.getElementById('typingArea').style.display = 'none';
+  }
+
+  if(mode==='memory'){
+    document.getElementById('memoryInput').value = '';
+    document.getElementById('memoryArea').style.display = 'flex';
+  } else {
+    document.getElementById('memoryArea').style.display = 'none';
+  }
+
+  if(mode==='puzzle'){
+    buildPuzzle(TWISTERS[level][idx]);
+    document.getElementById('puzzleArea').style.display = 'block';
+  } else {
+    document.getElementById('puzzleArea').style.display = 'none';
+  }
+}
+
+/* ====== Typing Challenge ====== */
+let typingTimer = null;
+function startTypingChallenge(){
+  const time = 10; // seconds, changeable
+  let t = time;
+  document.getElementById('timer').innerText = t;
+  document.getElementById('wpm').innerText = 0;
+  const input = document.getElementById('typingInput');
+  input.focus();
+  typingTimer && clearInterval(typingTimer);
+  typingTimer = setInterval(()=>{
+    t--;
+    document.getElementById('timer').innerText = t;
+    // update WPM (approx)
+    const wordsTyped = input.value.trim().split(/\s+/).filter(Boolean).length;
+    const elapsed = time - t || 1;
+    const wpm = Math.round((wordsTyped / elapsed) * 60);
+    document.getElementById('wpm').innerText = isFinite(wpm) ? wpm : 0;
+    if(t<=0){ clearInterval(typingTimer); checkTyping(); }
+  }, 1000);
+}
+
+function checkTyping(){
+  clearInterval(typingTimer);
+  const expected = TWISTERS[level][idx];
+  const typed = document.getElementById('typingInput').value.trim();
+  const accuracy = computeAccuracy(expected, typed);
+  showResult(accuracy, typed);
+}
+
+/* ====== Memory Challenge ====== */
+function startMemory(){
+  const displayEl = document.getElementById('twisterDisplay');
+  const s = TWISTERS[level][idx];
+  displayEl.innerText = s;
+  // hide after short delay
+  setTimeout(()=>{ displayEl.innerText = '— memorise and type —'; document.getElementById('memoryInput').focus(); }, 2500);
+}
+
+function checkMemory(){
+  const expected = TWISTERS[level][idx];
+  const typed = document.getElementById('memoryInput').value.trim();
+  const accuracy = computeAccuracy(expected, typed);
+  showResult(accuracy, typed);
+}
+
+/* ====== Puzzle Challenge (scramble words) ====== */
+let puzzleSelection = [];
+
+function buildPuzzle(sentence){
+  // reset selection and build chips fresh
+  puzzleSelection = [];
+  const words = sentence.replace(/[?.,!]/g,'').split(/\s+/).map(w=>w.trim()).filter(Boolean);
+  const scrambled = shuffleArray(words.slice());
+  const grid = document.getElementById('puzzleGrid');
+  grid.innerHTML = '';
+  scrambled.forEach(w=>{
+    const btn = document.createElement('div');
+    btn.className = 'chip';
+    btn.innerText = w;
+    btn.dataset.used = "0";
+    btn.style.pointerEvents = "auto";
+    btn.style.opacity = "1";
+    btn.onclick = ()=>{ selectPuzzleWord(w, btn); };
+    grid.appendChild(btn);
+  });
+}
+
+function shufflePuzzle(){ 
+  buildPuzzle(TWISTERS[level][idx]); 
+}
+
+function selectPuzzleWord(word, el){
+  // prevent double-clicking the same chip
+  if(el.dataset.used === "1") return;
+  el.dataset.used = "1";
+  el.style.pointerEvents = "none";
+  el.style.opacity = 0.35;
+
+  puzzleSelection.push(word);
+}
+
+function checkPuzzle(){
+  // If user hasn't selected any words, show prompt
+  if(puzzleSelection.length === 0){
+    document.getElementById('resultPanel').innerHTML = `<div style="color:var(--muted)">Select words to form the sentence first.</div>`;
+    return;
+  }
+
+  const expected = TWISTERS[level][idx].replace(/[?.,!]/g,'').split(/\s+/).map(s=>s.trim());
+  const typed = puzzleSelection;
+  const accuracy = computeAccuracy(expected.join(' '), typed.join(' '));
+  showResult(accuracy, typed.join(' '));
+
+  // Reset selection so next try starts fresh
+  puzzleSelection = [];
+  // disable nothing else needed because buildPuzzle() will be called on next show or shuffle
+}
+
+/* ====== Core scoring & UI result ====== */
+function computeAccuracy(expected, actual){
+  const a = expected.toLowerCase().trim();
+  const b = (Array.isArray(actual) ? actual.join(' ') : (actual||'')).toLowerCase().trim();
+  if(!b) return 0;
+  // simple token-level matching plus char similarity weighted
+  const tokensExp = a.split(/\s+/), tokensAct = b.split(/\s+/);
+  let correctTokens = 0;
+  tokensExp.forEach((t,i)=>{ if(tokensAct[i] && tokensAct[i]===t) correctTokens++; });
+  const tokenScore = (correctTokens / Math.max(1,tokensExp.length)) * 0.6; // 60% weight
+  // char similarity
+  const charSim = stringSimilarity(a,b) * 0.4; // 40% weight
+  const total = Math.round((tokenScore + charSim) * 100);
+  return Math.max(0, Math.min(100, total));
+}
+
+function stringSimilarity(s,t){
+  if(!s || !t) return 0;
+  // Levenshtein-like ratio (basic)
+  const len = Math.max(s.length, t.length);
+  if(len===0) return 1;
+  // compute Levenshtein distance
+  const d = levenshtein(s,t);
+  return Math.max(0, (len - d) / len);
+}
+
+function showResult(score, spokenOrTyped){
+  // update stats
+  played++;
+  if(score>=60){ streak++; } else { streak = 0; }
+  if(score>bestScore) bestScore = score;
+  saveStats();
+  // show box
+  const panel = document.getElementById('resultPanel');
+  panel.innerHTML = `
+    <div style="font-size:20px;font-weight:800;color:${score>=75? '#0a8':'#d05'}">${score}%</div>
+    <div style="margin-top:8px;color:var(--muted)">You entered: <span style="font-weight:700">${escapeHtml(String(spokenOrTyped)).slice(0,120)}</span></div>
+    <div style="margin-top:12px">
+      ${score>=75 ? '<button class="btn primary" onclick="celebrate()">Claim Star ✨</button>' : '<button class="btn ghost" onclick="nextTwister()">Try Next</button>'}
+    </div>
+  `;
+  // update leaderboard & stats already done inside saveStats/saveToLeaderboard in other functions
+  saveToLeaderboard(score);
+}
+
+/* ====== Leaderboard (localStorage) ====== */
+function loadStats(){
+  played = Number(localStorage.getItem('tt_played')||0);
+  streak = Number(localStorage.getItem('tt_streak')||0);
+  bestScore = Number(localStorage.getItem('tt_best')||0);
+  document.getElementById('playedVal').innerText = played;
+  document.getElementById('streakVal').innerText = streak;
+  document.getElementById('bestVal').innerText = bestScore+'%';
+}
+function saveStats(){
+  localStorage.setItem('tt_played', played);
+  localStorage.setItem('tt_streak', streak);
+  localStorage.setItem('tt_best', bestScore);
+  document.getElementById('playedVal').innerText = played;
+  document.getElementById('streakVal').innerText = streak;
+  document.getElementById('bestVal').innerText = bestScore+'%';
+}
+function saveToLeaderboard(score){
+  const board = JSON.parse(localStorage.getItem('tt_board')||'[]');
+  const entry = {score, date:(new Date()).toLocaleString(), mode, level};
+  board.push(entry);
+  board.sort((a,b)=>b.score-a.score);
+  localStorage.setItem('tt_board', JSON.stringify(board.slice(0,30)));
+  renderLeaderboard();
+}
+function renderLeaderboard(){
+  const board = JSON.parse(localStorage.getItem('tt_board')||'[]');
+  const el = document.getElementById('leaderboard'); el.innerHTML = '';
+  if(board.length===0) el.innerHTML = '<div class="small">No scores yet — be first!</div>';
+  board.forEach((r,i)=>{
+    const div = document.createElement('div'); div.className='row';
+    div.innerHTML = `<div>#${i+1} ${r.mode.toUpperCase()} L${r.level}</div><div>${r.score}%</div>`;
+    el.appendChild(div);
+  });
+}
+function clearLeaderboard(){ localStorage.removeItem('tt_board'); renderLeaderboard(); }
+
+/* ====== Nice confetti on success ====== */
+function celebrate(){
+  launchConfetti();
+  setTimeout(()=>{ nextTwister(); }, 900);
+}
+
+/* ====== Small util functions ====== */
+function resetUI(){ document.getElementById('twisterDisplay').innerText='Press Next to begin'; document.getElementById('resultPanel').innerHTML=''; }
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function shuffleArray(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+
+/* ====== Simple levenshtein ====== */
+function levenshtein(a,b){
+  const m=a.length,n=b.length; if(m===0) return n; if(n===0) return m;
+  const dp = Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=0;i<=m;i++) dp[i][0]=i; for(let j=0;j<=n;j++) dp[0][j]=j;
+  for(let i=1;i<=m;i++){ for(let j=1;j<=n;j++){
+    const cost = a[i-1]===b[j-1] ? 0 : 1;
+    dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+cost);
+  }}
+  return dp[m][n];
+}
+
+/* ====== String similarity helper (ratio) ====== */
+function stringSimilarity(a,b){
+  const len = Math.max(a.length,b.length);
+  if(len===0) return 1;
+  const d = levenshtein(a,b);
+  return (len - d) / len;
+}
+
+/* ====== Confetti implementation (tiny) ====== */
+function launchConfetti(){
+  const canvas = document.getElementById('confetti');
+  if(!canvas) return;
+  canvas.style.display='block';
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = window.innerWidth;
+  const H = canvas.height = window.innerHeight;
+  const pieces = [];
+  for(let i=0;i<120;i++){
+    pieces.push({
+      x: Math.random()*W, y: Math.random()*-H, r: (Math.random()*6)+4,
+      dx: (Math.random()-0.5)*6, dy: Math.random()*6+2,
+      color: ['#FF6FB5','#6A0DAD','#FFD166','#6EE7B7','#7DD3FC'][Math.floor(Math.random()*5)]
+    });
+  }
+  let ticks=0;
+  function frame(){
+    ticks++;
+    ctx.clearRect(0,0,W,H);
+    for(const p of pieces){
+      p.x += p.dx; p.y += p.dy; p.dy += 0.05;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.ellipse(p.x,p.y,p.r,p.r*0.6,0,0,Math.PI*2); ctx.fill();
+    }
+    if(ticks<220) requestAnimationFrame(frame);
+    else { ctx.clearRect(0,0,W,H); canvas.style.display='none'; }
+  }
+  frame();
+}
+</script>
+</body>
+</html>
+
